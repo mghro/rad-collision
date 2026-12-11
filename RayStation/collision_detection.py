@@ -134,6 +134,10 @@ from System.Windows.Forms import Application, Form, Label, ComboBox, Button, Tex
 from System.Drawing import Point, Size, Color#, SolidBrush, Graphics
 from System.Threading import ParameterizedThreadStart, ThreadStart, Thread, ThreadInterruptedException, ThreadAbortException, SpinWait
 
+# IEC 61217 uses 0 - 359 deg, but for sliding it's nicer -180 to +180
+def wrap_couch_angle(angle):
+    angle = ((float(angle) + 180.0) % 360.0) - 180.0
+    return 180.0 if angle == -180.0 else angle
 
 class Part:
     """
@@ -336,7 +340,7 @@ class TuneModelsForm(Form):
 
         # Add a couch angle label
         label_c = Label()
-        label_c.Text = 'Please select a couch angle in DEG [-90:+90].'
+        label_c.Text = 'Please select a couch angle in DEG [-180:+180].'
         label_c.Location = Point(15, 115)
         label_c.AutoSize = True
         self.Controls.Add(label_c)
@@ -353,8 +357,8 @@ class TuneModelsForm(Form):
         self.tbC = TrackBar()
         self.tbC.TickStyle = TickStyle.Both
         self.tbC.TickFrequency = 5
-        self.tbC.Minimum = -90
-        self.tbC.Maximum = 90
+        self.tbC.Minimum = -180
+        self.tbC.Maximum = 180
         self.tbC.Value = 0
         self.tbC.Size = Size(360, 25)
         self.tbC.Location = Point(100, 160-5)
@@ -738,10 +742,15 @@ class TuneModelsForm(Form):
             ba = str(int(self.tbB.Minimum))
             self.tboxB.Text = ba
             ok = False
-        if ca == "" or float(ca) < self.tbC.Minimum:
-            ca = str(int(self.tbC.Minimum))
+        if ca == "":
+            ca = "0"
             self.tboxC.Text = ca
             ok = False
+        else:
+            wrapped_ca = wrap_couch_angle(float(ca))
+            if wrapped_ca != float(ca):
+                ca = str(int(round(wrapped_ca)))
+                self.tboxC.Text = ca
         if x == "" or float(x) < self.tbX.Minimum:
             x = str(int(self.tbX.Minimum))
             self.tboxX.Text = x
@@ -762,10 +771,6 @@ class TuneModelsForm(Form):
         if float(ba) > self.tbB.Maximum:
             ba = str(int(self.tbB.Maximum))
             self.tboxB.Text = ba
-            ok = False
-        if float(ca) > self.tbC.Maximum:
-            ca = str(int(self.tbC.Maximum))
-            self.tboxC.Text = ca
             ok = False
         if float(x) > self.tbX.Maximum:
             x = str(int(self.tbX.Maximum))
@@ -1076,6 +1081,7 @@ def await_col_report(arg):
                 couch_angle = beam.CouchRotationAngle  # RayStation 9B and higher
             except:
                 couch_angle = beam.CouchAngle  # legacy
+            couch_angle = round(wrap_couch_angle(beam.CouchRotationAngle))
             stop_gantry_angle = beam.ArcStopGantryAngle
             arc_direction = beam.ArcRotationDirection
             beamiso = beam.Isocenter.Position
