@@ -1081,7 +1081,7 @@ def await_col_report(arg):
                 couch_angle = beam.CouchRotationAngle  # RayStation 9B and higher
             except:
                 couch_angle = beam.CouchAngle  # legacy
-            couch_angle = round(wrap_couch_angle(beam.CouchRotationAngle))
+            couch_angle = round(wrap_couch_angle(couch_angle))
             stop_gantry_angle = beam.ArcStopGantryAngle
             arc_direction = beam.ArcRotationDirection
             beamiso = beam.Isocenter.Position
